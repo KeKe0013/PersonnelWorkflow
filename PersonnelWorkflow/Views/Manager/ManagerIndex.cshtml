@@ -1,0 +1,326 @@
+﻿
+@using X.PagedList.Mvc.Core
+@using X.PagedList
+@model IPagedList<object>
+
+@{
+    Layout = "_ManagerLayout";
+    ViewData["Title"] = "ManagerIndex";
+    var userName = ViewData["userName"]?.ToString() ?? "未命名使用者";
+    //ViewData["userName"] = "張佳琪";
+    //ViewData["isLogin"] = 1;
+    //ViewData["isManager"] = 1;
+}
+
+<link rel="stylesheet" href="~/css/ManagerIndex.css" />
+@if (Context.Request.Cookies[".AspNetCore.Session"] == null)
+{
+    <p>注意：瀏覽器可能禁用了 Cookies，請啟用以繼續使用此網站。</p>
+}
+else if (ViewData["isLogin"] != null && int.TryParse(ViewData["isLogin"]?.ToString(), out int isLogin) && isLogin == 1)
+{
+    if (ViewData["isManager"] != null && int.TryParse(ViewData["isManager"]?.ToString(), out int isManager) && isManager == 1)
+    {
+        <h1>歡迎管理者：@ViewData["userName"]</h1>
+        <div class="search-wrapper">
+            <div class="search-container">
+                <form asp-action="ManagerIndex" method="get">
+                    <input type="hidden" id="isLogin" name="isLogin" value="@ViewData["isLogin"]">
+                    <input type="hidden" id="isManager" name="isManager" value="@ViewData["isManager"]">
+                    <div class="search_area">
+                        <h2>查詢事項</h2>
+                        <div class="search-row">
+                            <input type="checkbox" id="newHire" name="newHire" value="true" @(ViewData["NewHire"] != null && (bool)ViewData["NewHire"] ? "checked" : "")>
+                            <label for="newHire">新聘</label>
+                        </div>
+                        <div class="search-row">
+                            <input type="checkbox" id="renewal" name="renewal" value="true" @(ViewData["Renewal"] != null && (bool)ViewData["Renewal"] ? "checked" : "")>
+                            <label for="renewal">續聘</label>
+                        </div>
+                        <div class="search-row">
+                            <input type="checkbox" id="resignation" name="resignation" value="true" @(ViewData["Resignation"] != null && (bool)ViewData["Resignation"] ? "checked" : "")>
+                            <label for="resignation">離職</label>
+                        </div>
+                        <div class="search-row">
+                            <input type="checkbox" id="salaryChange" name="salaryChange" value="true" @(ViewData["SalaryChange"] != null && (bool)ViewData["SalaryChange"] ? "checked" : "")>
+                            <label for="salaryChange">薪資變更</label>
+                        </div>
+                    </div>
+                    <div class="search_area">
+                        <h2>查詢類別</h2>
+                        <div class="search-row">
+                            <input type="checkbox" id="fullTimeAssistant" name="fullTimeAssistant" value="true" @(ViewData["FullTimeAssistant"] != null && (bool)ViewData["FullTimeAssistant"] ? "checked" : "")>
+                            <label for="fullTimeAssistant">勞僱型-專任助理</label>
+                        </div>
+                        <div class="search-row">
+                            <input type="checkbox" id="partTimeAssistant" name="partTimeAssistant" value="true" @(ViewData["PartTimeAssistant"] != null && (bool)ViewData["PartTimeAssistant"] ? "checked" : "")>
+                            <label for="partTimeAssistant">勞僱型-兼任助理</label>
+                        </div>
+                        <div class="search-row">
+                            <input type="checkbox" id="temporaryWorker" name="temporaryWorker" value="true" @(ViewData["TemporaryWorker"] != null && (bool)ViewData["TemporaryWorker"] ? "checked" : "")>
+                            <label for="temporaryWorker">勞僱型-臨時工(工讀生)</label>
+                        </div>
+                        <div class="search-row">
+                            <input type="checkbox" id="researchAssistant" name="researchAssistant" value="true" @(ViewData["ResearchAssistant"] != null && (bool)ViewData["ResearchAssistant"] ? "checked" : "")>
+                            <label for="researchAssistant">學習型-研究獎助生</label>
+                        </div>
+                        <div class="search-row">
+                            <input type="checkbox" id="teachAssistant" name="teachAssistant" value="true" @(ViewData["TeachAssistant"] != null && (bool)ViewData["TeachAssistant"] ? "checked" : "")>
+                            <label for="teachAssistant">學習型-教學獎助生</label>
+                        </div>
+                        <div class="search-row">
+                            <input type="checkbox" id="serviceAssistant" name="serviceAssistant" value="true" @(ViewData["ServiceAssistant"] != null && (bool)ViewData["ServiceAssistant"] ? "checked" : "")>
+                            <label for="serviceAssistant">學習型-附服務負擔助學金</label>
+                        </div>
+                    </div>
+                    <div class="search_area">
+                        <p>計畫名稱</p>                
+                        <input type="text" id="projectName" name="projectName" value="@ViewData["ProjectName"]">
+                    </div>
+                    <div class="search_area">
+                        <p>計畫主持人</p>
+                        <input type="text" id="projectLeader" name="projectLeader" value="@ViewData["projectLeader"]">
+                    </div>
+                    <div class="search_area">
+                        <p>被聘僱者</p>
+                        <input type="text" id="employedPerson" name="employedPerson" value="@ViewData["EmployedPerson"]">
+                    </div>
+                    <div class="search_area">
+                        <p>查詢聘僱日期</p>
+                        <input type="date" id="searchDate" name="searchDate" value="@(ViewData["SearchDate"] != null ? ((DateTime?)ViewData["SearchDate"]).Value.ToString("yyyy-MM-dd") : "")">
+                    </div>
+
+                    <div class="button-container">
+                        <button type="submit">確認</button>
+                    </div>
+                </form>
+            </div>
+            @* 匯出excel *@
+            <div class="table-wrapper">
+                <div class="export-button-container">
+                    <form method="post" action="@Url.Action("ExportToExcel")">
+                        <button type="submit" class="btn btn-success">匯出excel</button>
+                    </form>
+                </div>
+            <div class="table-container">
+                <table class="table table-striped table-bordered table-hover">
+                    <thead>
+                        <tr>
+                            <th>聘單編號</th>
+                            <th>計畫名稱</th>
+                            <th>計畫主持人</th>
+                            <th>被聘僱者</th>
+                            <th>聘僱期間</th>
+                            <th>申請事項</th>
+                            <th>聘僱類別</th>
+                            <th>審核狀態</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            if (item is PersonnelWorkflow.ViewModels.FullTimeOrderViewModel fullTimeOrder)
+                            {
+                                <tr>
+                                    <td>@Html.DisplayFor(x => fullTimeOrder.FullTimeOrder.FullTime_orderNo)</td>
+                                    <td>
+                                        @Html.ActionLink(
+                                                 linkText: string.Join(", ", fullTimeOrder.FullTimeOrderDetails.Select(d => d.PlanName)),
+                                                 actionName: "ManagerReview",
+                                                 controllerName: "Manager",
+                                                 routeValues: new { isManager = ViewData["isManager"], isLogin = ViewData["isLogin"], order_id = fullTimeOrder.FullTimeOrder.FullTime_orderNo, category = fullTimeOrder.FullTimeOrder.Category },
+                                                 htmlAttributes: new { @class = "btn btn-plan project-name" }
+                                                 )
+                                    </td>
+                                    <td>@string.Join(", ", fullTimeOrder.FullTimeOrderDetails.Select(d => d.LeaderName).Distinct())</td>
+                                    <td>@Html.DisplayFor(x => fullTimeOrder.FullTimeOrder.EmployedName)</td>
+                                    <td>@Html.DisplayFor(x => fullTimeOrder.FullTimeOrder.EmployedStartDate) - @Html.DisplayFor(x => fullTimeOrder.FullTimeOrder.EmployedEndDate)</td>
+                                    <td>@Html.DisplayFor(x => fullTimeOrder.FullTimeOrder.Application)</td>
+                                    <td>@Html.DisplayFor(x => fullTimeOrder.FullTimeOrder.Category)</td>
+                                    <td>@Html.DisplayFor(x => fullTimeOrder.FullTimeOrder.Status)</td>
+
+                                    <td>
+                                        @* @Html.ActionLink(
+                                                 "下載",
+                                                 actionName: "Edit",
+                                                 controllerName: "EditOrder",
+                                                 routeValues: new { isLogin = ViewData["isLogin"] },
+                                                 htmlAttributes: new { @class = "btn btn-info" }
+                                                 ) *@
+                                        @if (fullTimeOrder.FullTimeOrder.Status == "待審核")
+                                        {
+                                                string actionName = fullTimeOrder.FullTimeOrder.Application switch
+                                            {
+                                                "新聘" => "FullTime_Edit_NewHire",
+                                                "續聘" => "FullTime_Edit_Renewal",
+                                                "離職" => "FullTime_Edit_Resignation",
+                                                "薪資變更" => "FullTime_Edit_SalaryChange"
+                                            };
+                                            @Html.ActionLink(
+                                                     "編輯",
+                                                     actionName: actionName,
+                                                     controllerName: "EditOrder",
+                                                     routeValues: new { isLogin = ViewData["isLogin"], isManager = ViewData["isManager"], order_id = fullTimeOrder.FullTimeOrder.FullTime_orderNo, category = fullTimeOrder.FullTimeOrder.Category },
+                                                     htmlAttributes: new { @class = "btn btn-info" }
+                                                     )
+                                        }else{
+                                           <button class="btn btn-not-allowed" disabled>編輯</button>
+                                        }
+                                            @if (fullTimeOrder.FullTimeOrder.Status == "待審核")
+                                            {
+                                                @Html.ActionLink(
+                                                         "刪除",
+                                                         actionName: "DeleteOrder",
+                                                         controllerName: "Manager",
+                                                         routeValues: new { isLogin = ViewData["isLogin"], order_id = fullTimeOrder.FullTimeOrder.FullTime_orderNo, category = fullTimeOrder.FullTimeOrder.Category },
+                                                         htmlAttributes: new
+                                                         {
+                                                             @class = "btn btn-info",
+                                                             onclick = "return confirmDelete('" + Url.Action("DeleteOrder", "User", new { isLogin = ViewData["isLogin"], order_id = fullTimeOrder.FullTimeOrder.FullTime_orderNo, category = fullTimeOrder.FullTimeOrder.Category }) + "');"
+                                                         }
+                                                         )
+                                            }
+                                            else
+                                            {
+                                                <button class="btn btn-not-allowed" disabled>刪除</button>
+                                            }
+                                    </td>
+                                </tr>
+                            }
+                            else if (item is PersonnelWorkflow.Models.PartTime_order partTimeOrder)
+                            {
+                                <tr>
+                                    <td>@Html.DisplayFor(x => partTimeOrder.PartTime_orderNo)</td>
+                                    <td>
+                                        @Html.ActionLink(
+                                                 linkText: partTimeOrder.PlanName,
+                                                 actionName: "ManagerReview",
+                                                 controllerName: "Manager",
+                                                 routeValues: new { isManager = ViewData["isManager"], isLogin = ViewData["isLogin"], order_id = partTimeOrder.PartTime_orderNo, category = partTimeOrder.Category },
+                                                 htmlAttributes: new { @class = "btn btn-plan project-name" }
+                                                 )
+                                    </td>
+                                    <td>@Html.DisplayFor(x => partTimeOrder.LeaderName)</td>
+                                    <td>@Html.DisplayFor(x => partTimeOrder.EmployedName)</td>
+                                    <td>@Html.DisplayFor(x => partTimeOrder.EmployedStartDate) - @Html.DisplayFor(x => partTimeOrder.EmployedEndDate)</td>
+                                    <td>@Html.DisplayFor(x => partTimeOrder.Application)</td>
+                                    <td>@Html.DisplayFor(x => partTimeOrder.Category)</td>
+                                    <td>@Html.DisplayFor(x => partTimeOrder.Status)</td>
+
+                                    <td>
+                                        @* @Html.ActionLink(
+                                                 "下載",
+                                                 actionName: "Edit",
+                                                 controllerName: "EditOrder",
+                                                 routeValues: new { isLogin = ViewData["isLogin"] },
+                                                 htmlAttributes: new { @class = "btn btn-info" }
+                                                 ) *@
+
+                                            @if (partTimeOrder.Status == "待審核")
+                                        {
+                                            string actionName = partTimeOrder.Application switch
+                                            {
+                                                "新聘" => "PartTime_Edit_NewHire",
+                                                "續聘" => "PartTime_Edit_Renewal",
+                                                "離職" => "PartTime_Edit_Resignation",
+                                                "薪資變更" => "PartTime_Edit_SalaryChange"
+                                            };
+                                            @Html.ActionLink(
+                                                        "編輯",
+                                                         actionName: actionName,
+                                                        controllerName: "EditOrder",
+                                                        routeValues: new { isLogin = ViewData["isLogin"], isManager = ViewData["isManager"], order_id = partTimeOrder.PartTime_orderNo, category = partTimeOrder.Category },
+                                                        htmlAttributes: new { @class = "btn btn-info" }
+                                                        )
+                                        }else{
+                                                <button class="btn btn-not-allowed" disabled>編輯</button>
+                                        }
+                                            @if (partTimeOrder.Status == "待審核")
+                                            {
+                                                @Html.ActionLink(
+                                                         "刪除",
+                                                         actionName: "DeleteOrder",
+                                                         controllerName: "Manager",
+                                                         routeValues: new { isLogin = ViewData["isLogin"], order_id = partTimeOrder.PartTime_orderNo, category = partTimeOrder.Category },
+                                                         htmlAttributes: new
+                                                         {
+                                                             @class = "btn btn-info",
+                                                             onclick = "return confirmDelete('" + Url.Action("DeleteOrder", "User", new { isLogin = ViewData["isLogin"], order_id = partTimeOrder.PartTime_orderNo, category = partTimeOrder.Category }) + "');"
+                                                         }
+                                                         )
+                                            }
+                                            else
+                                            {
+                                                <button class="btn btn-not-allowed" disabled>刪除</button>
+                                            }
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+
+                </table>
+
+                <nav aria-label="Page navigation example">
+                    @Html.PagedListPager(Model, page => Url.Action("ManagerIndex", new
+                        {
+                            page,
+                            isLogin = ViewData["isLogin"],
+                            isManager = ViewData["isManager"],
+                            newHire = ViewData["NewHire"],
+                            renewal = ViewData["Renewal"],
+                            resignation = ViewData["Resignation"],
+                            salaryChange = ViewData["SalaryChange"],
+                            fullTimeAssistant = ViewData["FullTimeAssistant"],
+                            partTimeAssistant = ViewData["PartTimeAssistant"],
+                            temporaryWorker = ViewData["TemporaryWorker"],
+                            researchAssistant = ViewData["ResearchAssistant"],
+                            teachAssistant = ViewData["TeachAssistant"],
+                            serviceAssistant = ViewData["ServiceAssistant"],
+                            projectName = ViewData["ProjectName"],
+                            projectLeader = ViewData["ProjectLeader"],
+                            employedPerson = ViewData["EmployedPerson"],
+                            searchDate = ViewData["SearchDate"]
+                        }), new PagedListRenderOptions
+               {
+                   UlElementClasses = new[] { "pagination", "justify-content-center" },
+                   LiElementClasses = new[] { "page-item" },
+                   PageClasses = new[] { "btn", "btn-outline-info", "page-link" }, // 使用 Bootstrap 按鈕樣式
+                   ActiveLiElementClass = "active", // 設定目前頁面樣式
+               })
+                </nav>
+
+
+
+            </div>
+            </div>
+        </div>
+        }
+    else
+    {
+        <h1>您無管理者權限，請返回使用者頁面。</h1>
+    }
+}
+else
+{
+    <h1>未登入，請先登入。@ViewData["userName"] ; @ViewData["isManager"]</h1>
+}
+<script>
+    function confirmDelete(url) {
+        if (confirm('您確定要刪除此訂單嗎？')) {
+            // 使用 AJAX 發送請求
+            $.ajax({
+                url: url,
+                type: 'GET',
+                success: function (response) {
+                    // 在成功後，重定向或更新頁面
+                    window.location.href = '/Manager/ManagerIndex'; // 或您希望的頁面
+                },
+                error: function (xhr, status, error) {
+                    alert('刪除失敗！');
+                }
+            });
+        }
+    }
+</script>

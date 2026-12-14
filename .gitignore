@@ -1,0 +1,32 @@
+# Build artifacts
+[Bb]in/
+[Oo]bj/
+
+# Visual Studio / VS Code
+.vs/
+.vscode/
+*.user
+*.suo
+
+# Rider
+.idea/
+
+# User-specific local config (never commit real secrets)
+appsettings.Local.json
+appsettings.*.Local.json
+
+# Logs
+*.log
+logs/
+
+# Publish artifacts (Visual Studio Publish / Web Deploy)
+Properties/PublishProfiles/*.pubxml.user
+*.Parameters.xml
+*.SetParameters.xml
+*.SourceManifest.xml
+*.deploy.cmd
+*.deploy-readme.txt
+
+# OS files
+Thumbs.db
+.DS_Store

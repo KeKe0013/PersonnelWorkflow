@@ -1,0 +1,209 @@
+﻿@model PersonnelWorkflow.ViewModels.FullTimeOrderViewModel
+
+@{
+    Layout = ViewData["isManager"] != null && (int)ViewData["isManager"] == 1 ? "_ManagerLayout" : "_UserLayout";
+    ViewData["Title"] = "Edit";
+    var userName = ViewData["userName"]?.ToString() ?? "未命名使用者";
+    var refererUrl = TempData["PreviousPage"];
+    //ViewData["userName"] = "張佳琪";
+    //ViewData["isLogin"] = 1;
+    //ViewData["isManager"] = 1;
+}
+
+<link rel="stylesheet" href="~/css/Edit.css" />
+@section Scripts {
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="~/js/UserNewHire_fullTime.js" asp-append-version="true"></script>
+}
+@if (Context.Request.Cookies[".AspNetCore.Session"] == null)
+{
+    <p>注意：瀏覽器可能禁用了 Cookies，請啟用以繼續使用此網站。</p>
+}
+else if (ViewData["isLogin"] != null && int.TryParse(ViewData["isLogin"]?.ToString(), out int isLogin) && isLogin == 1)
+{
+    //if (ViewData["isManager"] != null && int.TryParse(ViewData["isManager"]?.ToString(), out int isManager) && isManager == 0)
+    //{
+        <h1>歡迎使用者：@ViewData["userName"]</h1>
+        <div class="Application-form">
+            @using (Html.BeginForm("FullTime_Edit_NewHire", "EditOrder", FormMethod.Post, new { id = "Requisition" }))
+            {
+                @Html.AntiForgeryToken()
+                @Html.Hidden("isLogin", ViewData["isLogin"])
+                @Html.Hidden("isManager", ViewData["isManager"])
+                @Html.Hidden("refererUrl", refererUrl)
+                @Html.HiddenFor(m=>m.FullTimeOrder.FullTime_orderNo);
+                @Html.HiddenFor(m=>m.FullTimeOrder.isApplyRenewal);
+                @Html.HiddenFor(m=>m.FullTimeOrder.isApplyResignation);
+                @Html.HiddenFor(m=>m.FullTimeOrder.isApplySalaryChange);
+                <h2>國立高雄大學計畫專任人員聘僱申請單</h2>
+                <fieldset class="application">
+                    <legend>申請事項</legend>
+                    <div class="detail">
+                        <label>@Html.DisplayFor(m => m.FullTimeOrder.Application)</label>
+                    </div>
+                </fieldset>
+        
+                <hr>
+                @foreach (var plan in Model.FullTimeOrderDetails)
+                {
+                    <fieldset class="plan-information">
+                        <legend>計畫資料</legend>
+                        <div class="detail">
+                            <div class="category-row">                        
+                                <p>
+                                    @Html.LabelFor(m => plan.PlanName, "計畫名稱")
+                                    @Html.TextBox("planName", plan.PlanName, new { id = $"planName_{plan.PlanNo}", @readonly = "readonly" })
+                                </p>
+                                <p>
+                                    @Html.Label("accountNo", "會計編號")
+                                    @Html.TextBox("accountNo", plan.AccountNo, new { id = $"accountNo_{plan.PlanNo}", @readonly = "readonly" })
+                                </p>
+                                <p>
+                                    @Html.Label("planNo", "計畫編號")
+                                    @Html.TextBox("planNo", plan.PlanNo, new { id = $"planNo_{plan.PlanNo}", @readonly = "readonly" })
+                                </p>
+                                <p>
+                                    @Html.Label("CommissionName", "委託機構")
+                                    @Html.TextBox("CommissionName", plan.CommissionName, new { id = $"CommissionName_{plan.PlanNo}", @readonly = "readonly" })
+                                </p>
+                                <div>
+                                    <p>
+                                        @Html.Label("planStartDate", "執行期間")
+                                        @Html.TextBox($"planStartInput_{plan.PlanNo}", ConvertROCDate(plan.PlanStartDate),
+                                                 new { type = "date", id = $"planStartInput_{plan.PlanNo}", @class = "date-input", @readonly = "readonly" })
+                                        @Html.Hidden($"planStartHidden_{plan.PlanNo}", plan.PlanStartDate, new { id = $"planStartHidden_{plan.PlanNo}" })
+
+                                        @Html.Label("planEndDate", "~")
+                                        @Html.TextBox($"planEndInput_{plan.PlanNo}", ConvertROCDate(plan.PlanEndDate),
+                                                 new { type = "date", id = $"planEndInput_{plan.PlanNo}", @class = "date-input", @readonly = "readonly" })
+                                        @Html.Hidden($"planEndHidden_{plan.PlanNo}", plan.PlanEndDate, new { id = $"planEndHidden_{plan.PlanNo}" })
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </fieldset>
+                }
+
+      
+                <hr>
+                <fieldset class="person-information">
+                    <legend>聘僱人員資料</legend>
+                    <div class="detail"> 
+                        <p>         
+                            @Html.LabelFor(m => m.FullTimeOrder.EmployedName, "姓名")
+                            @Html.EditorFor(m => m.FullTimeOrder.EmployedName, new { htmlAttributes = new { id = "name", @required = "required" } })
+                            @Html.ValidationMessageFor(m => m.FullTimeOrder.EmployedName, "", new { @class = "text-danger" })
+                    
+                            @Html.LabelFor(m => m.FullTimeOrder.ID, "身分證字號")
+                            @Html.EditorFor(m => m.FullTimeOrder.ID, new { htmlAttributes = new { id = "ID", @required = "required" } })
+                            @Html.ValidationMessageFor(m => m.FullTimeOrder.ID, "", new { @class = "text-danger" })
+                        </p>
+                        <p>
+                            @Html.Label("birthday", "出生日期")
+                            @Html.TextBox("birthdayInput", "", new { type = "date", id = "birthdayInput", @class = "date-input", @required = "required" })
+                            @Html.HiddenFor(m => m.FullTimeOrder.Birthday, new { id = "birthdayHidden" })
+                            @Html.ValidationMessageFor(m => m.FullTimeOrder.Birthday, "", new { @class = "text-danger" })
+                    
+                            @Html.LabelFor(m => m.FullTimeOrder.Phone, "聯絡電話")
+                            @Html.EditorFor(m => m.FullTimeOrder.Phone, new { htmlAttributes = new { id = "phone", @required = "required" } })
+                            @Html.ValidationMessageFor(m => m.FullTimeOrder.Phone, "", new { @class = "text-danger" })  
+                        </p>
+
+                        <p>
+                            @Html.Label("Employment period", "聘僱期間")
+                            @Html.TextBox("employedStartInput", "", new { type = "date", id = "employedStartInput", @class = "date-input", @required = "required" })
+                            @Html.HiddenFor(m => m.FullTimeOrder.EmployedStartDate, new { id = "employedStartHidden" })
+                            @Html.ValidationMessageFor(m => m.FullTimeOrder.EmployedStartDate, "", new { @class = "text-danger" })
+
+                            @Html.LabelFor(m => m.FullTimeOrder.EmployedEndDate, "~")
+                            @Html.TextBox("employedEndInput", "", new { type = "date", id = "employedEndInput", @class = "date-input", @required = "required" })
+                            @Html.HiddenFor(m => m.FullTimeOrder.EmployedEndDate, new { id = "employedEndHidden" })
+                            @Html.ValidationMessageFor(m => m.FullTimeOrder.EmployedEndDate, "", new { @class = "text-danger" })
+                        </p>        
+
+                        @Html.Label("educationLevel", "學歷")
+                        <div class="detail-detail">
+                            <p>
+                                @Html.RadioButtonFor(m => m.FullTimeOrder.EducationLevel, "專科以下", new { id = "below", @required = "required" })
+                                @Html.Label("below", "專科以下")
+
+                                @Html.RadioButtonFor(m => m.FullTimeOrder.EducationLevel, "學士", new { id = "undergraduate" })
+                                @Html.Label("undergraduate", "學士")
+
+                                @Html.RadioButtonFor(m => m.FullTimeOrder.EducationLevel, "碩士", new { id = "graduate" })
+                                @Html.Label("graduate", "碩士")
+
+                                @Html.RadioButtonFor(m => m.FullTimeOrder.EducationLevel, "博士", new { id = "phdCandidate" })
+                                @Html.Label("phdCandidate", "博士")
+
+                                @Html.ValidationMessageFor(m => m.FullTimeOrder.EducationLevel, "", new { @class = "text-danger" })
+                            </p>
+                        </div>
+                        @Html.Label("jobTitle", "職稱")
+                        @Html.EditorFor(m => m.FullTimeOrder.JobTitle, new { htmlAttributes = new { id = "jobTitle", @required = "required" } })
+                        <p>
+                            @Html.Label("salaryGrade", "薪級")
+                            @Html.DropDownListFor(m => m.FullTimeOrder.SalaryGrade, new List<SelectListItem>{
+                            new SelectListItem { Value = "0", Text = "請選擇薪級", Selected = true },
+                            new SelectListItem { Value = "1" ,Text = "1"},
+                            new SelectListItem { Value = "2" ,Text = "2"},
+                            new SelectListItem { Value = "3" ,Text = "3"},
+                            new SelectListItem { Value = "4" ,Text = "4"},
+                            new SelectListItem { Value = "5" ,Text = "5"},
+                            new SelectListItem { Value = "6" ,Text = "6"},
+                            new SelectListItem { Value = "7" ,Text = "7"},
+                            new SelectListItem { Value = "8" ,Text = "8"},
+                            new SelectListItem { Value = "9" ,Text = "9"}
+                            }, new { id = "salaryGrade" })
+                        </p>
+
+
+                        @Html.Label("salary", "薪資")
+
+                        @Html.Label("salary", "每月")
+                        @Html.EditorFor(m => m.FullTimeOrder.Salary, new { htmlAttributes = new { id = "salary", @required = "required" } })
+                        @Html.Label("salary", "元整")
+                    </div>
+                </fieldset>
+                <div class="button-container">
+                    <button type="submit" name="submitAction" value="save">儲存</button>
+                    <button type="submit" name="submitAction" value="submit">送出</button>
+                    <button type="submit" name="submitAction" value="cancel">取消</button>
+                </div>
+            }
+        </div> 
+    //}
+    //else
+    //{
+    //<h1>您無管理者權限，請返回使用者頁面。</h1>
+    //}
+}
+else
+{
+    <h1>未登入，請先登入。@ViewData["userName"] ; @ViewData["isManager"]</h1>
+}
+
+
+@functions {
+    public static string ConvertROCDate(string rocDateString)
+    {
+        if (string.IsNullOrWhiteSpace(rocDateString) || rocDateString.Length != 7)
+            return string.Empty;
+
+        try
+        {
+            // 解析民國年、月、日
+            int rocYear = int.Parse(rocDateString.Substring(0, 3)) + 1911;
+            int month = int.Parse(rocDateString.Substring(3, 2));
+            int day = int.Parse(rocDateString.Substring(5, 2));
+
+            // 建立 DateTime 並轉換格式
+            DateTime date = new DateTime(rocYear, month, day);
+            return date.ToString("yyyy-MM-dd");
+        }
+        catch
+        {
+            return string.Empty;
+        }
+    }
+}

@@ -1,0 +1,161 @@
+﻿@model PersonnelWorkflow.Models.PartTime_order
+
+@{
+    Layout = "_UserLayout";
+    ViewData["Title"] = "PartTime_detail";
+    var userName = ViewData["userName"]?.ToString() ?? "未命名使用者";
+    //ViewData["userName"] = "張佳琪";
+    //ViewData["isLogin"] = 1;
+    //ViewData["isManager"] = 1;
+}
+<link rel="stylesheet" href="~/css/ManagerReview.css" />
+@if (Context.Request.Cookies[".AspNetCore.Session"] == null)
+{
+    <p>注意：瀏覽器可能禁用了 Cookies，請啟用以繼續使用此網站。</p>
+}
+else if (ViewData["isLogin"] != null && int.TryParse(ViewData["isLogin"]?.ToString(), out int isLogin) && isLogin == 1)
+{
+    //if (ViewData["isManager"] != null && int.TryParse(ViewData["isManager"]?.ToString(), out int isManager) && isManager == 0)
+    //{
+        <h1>歡迎使用者：@ViewData["userName"]</h1>
+        @if (Model.Status == "已退件")
+        {
+            <button>另存新檔</button>
+        }
+        <table>
+            <thead>
+                <tr>
+                    <td colspan="6" class="header">國立高雄大學獎助生、兼任助理及臨時工申請表</td>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td class="title">申請單號</td>
+                    <td>@Html.DisplayFor(item => item.PartTime_orderNo)</td>
+                    <td class="title">申請單位</td>
+                    <td>@Html.DisplayFor(item => item.ApplicationOffice)</td>
+                    <td class="title">申請人</td>
+                    <td>@Html.DisplayFor(item => item.ApplicantName)</td>
+                </tr>
+                <tr>
+                    <td class="title">申請事項</td>
+                    <td>
+                        @Html.DisplayFor(item => item.Application)
+                
+                        @if (Model.Application == "離職")
+                        {
+                            var resignDate = Model.ResignDate;
+                            if (!string.IsNullOrEmpty(resignDate))
+                            {
+                                var resignYear = resignDate.Substring(0, 3);
+                                var resignMonth = resignDate.Substring(3, 2);
+                                var resignDay = resignDate.Substring(5, 2);
+                                <br>
+                                <span>（自 @resignYear 年 @resignMonth 月 @resignDay 日起離職）</span>
+                            }
+                        }
+                
+                        @if (Model.Application == "薪資變更")
+                        {
+                            var salaryChangeDate = Model.SalaryChangeDate;
+                            var salaryCategory = Model.SalaryCategory;
+                            var salary = Model.Salary;
+                            if (!string.IsNullOrEmpty(salaryChangeDate) && !string.IsNullOrEmpty(salaryCategory) && !string.IsNullOrEmpty(salary))
+                            {
+                                var salaryChangeYear = salaryChangeDate.Substring(0, 3);
+                                var salaryChangeMonth = salaryChangeDate.Substring(3, 2);
+                                var salaryChangeDay = salaryChangeDate.Substring(5, 2);
+                                <br>
+                                <span>（自 @salaryChangeYear 年 @salaryChangeMonth 月 @salaryChangeDay 日起調整薪資）</span>
+                            }
+                        }
+                    </td>
+                    <td class="title">類別</td>
+                    <td colspan="3">@Html.DisplayFor(item => item.Category)</td>
+                </tr>
+
+                <tr>
+                    <td rowspan="6" class="title">計畫資料</td>
+                </tr>
+                <tr>
+                    <td class="detail-title">計畫名稱</td>
+                    <td colspan="4">@Html.DisplayFor(item => item.PlanName)</td>
+                </tr>
+                <tr>
+                    <td class="detail-title">會計編號</td>
+                    <td colspan="4">@Html.DisplayFor(item => item.AccountNo)</td>
+                </tr>
+                <tr>
+                    <td class="detail-title">計畫編號</td>
+                    <td colspan="4">@Html.DisplayFor(item => item.PlanNo)</td>
+                </tr>
+                <tr>
+                    <td class="detail-title">委託機構</td>
+                    <td colspan="4">@Html.DisplayFor(item => item.CommissionName)</td>
+                </tr>
+                <tr>
+                    <td class="detail-title">執行期間</td>
+                    <td colspan="4">@Html.DisplayFor(item => item.PlanStartDate) ~ @Html.DisplayFor(item => item.PlanEndDate)</td>
+                </tr>        
+
+
+                <tr>
+                    <td rowspan="10" class="title no-wrap">約用人員資料</td>
+                    <td class="detail-title">身分別</td>
+                    <td colspan="4">@Html.DisplayFor(item => item.StudyStatus) @Html.DisplayFor(item => item.StudyStatusMemo)</td>
+                </tr>
+                <tr>
+                    <td class="detail-title">姓名</td>
+                    <td colspan="4">@Html.DisplayFor(item => item.EmployedName)</td>
+                </tr>
+                <tr>
+                    <td class="detail-title">出生日期</td>
+                    <td colspan="4">@Html.DisplayFor(item => item.Birthday)</td>
+                </tr>
+                <tr>
+                    <td class="detail-title">身分證字號</td>
+                    <td colspan="4">@Html.DisplayFor(item => item.ID)</td>
+                </tr>
+                <tr>
+                    <td class="detail-title">手機</td>
+                    <td colspan="4">@Html.DisplayFor(item => item.phone)</td>
+                </tr>
+
+                <tr>
+                    <td class="detail-title">約用期間</td>
+                    <td colspan="4">@Html.DisplayFor(item => item.EmployedStartDate) ~ @Html.DisplayFor(item => item.EmployedEndDate)</td>
+                </tr>
+                <tr>
+                    <td class="detail-title">級別</td>
+                    <td colspan="4">@Html.DisplayFor(item => item.EducationLevel)</td>
+                </tr>
+                <tr>
+                    <td class="detail-title">獎助金/工作酬金</td>
+                    <td colspan="4">@Html.DisplayFor(item => item.SalaryCategory)，@Html.DisplayFor(item => item.Salary)元</td>
+                </tr>
+                <tr>
+                    <td class="detail-title">是否為首次執行國科會計畫之參與研究人員</td>
+                    <td colspan="4">@Html.DisplayFor(item => item.IsTechPerson)</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <div class="button-container">    
+            @Html.ActionLink(
+                    "返回",
+                    actionName: "UserIndex",
+                    controllerName: "User",
+                    routeValues: new { isLogin = ViewData["isLogin"], isManager = ViewData["isManager"] },
+                    htmlAttributes: new { @class = "btn btn-info", style = "background-color: #104862;border-color: #104862; color: white;" }
+                    )
+        </div>
+        //}
+        //else
+        //{
+        //<h1>您無管理者權限，請返回使用者頁面。</h1>
+        //}
+}
+else
+{
+    <h1>未登入，請先登入。@ViewData["userName"] ; @ViewData["isManager"]</h1>
+}
